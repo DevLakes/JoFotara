@@ -4,12 +4,13 @@ namespace JBadarneh\JoFotara\Sections;
 
 use InvalidArgumentException;
 use JBadarneh\JoFotara\Contracts\ValidatableSection;
+use JBadarneh\JoFotara\Traits\ComparesAmounts;
 use JBadarneh\JoFotara\Traits\WithValidationConfigs;
 use JBadarneh\JoFotara\Traits\XmlHelperTrait;
 
 class InvoiceTotals implements ValidatableSection
 {
-    use WithValidationConfigs, XmlHelperTrait;
+    use ComparesAmounts, WithValidationConfigs, XmlHelperTrait;
 
     private float $taxExclusiveAmount = 0.0;
 
@@ -61,7 +62,7 @@ class InvoiceTotals implements ValidatableSection
                 throw new InvalidArgumentException('Tax inclusive amount cannot be negative');
             }
 
-            if ($amount < ($this->taxExclusiveAmount - $this->discountTotalAmount)) {
+            if ($this->amountExceeds($this->taxExclusiveAmount - $this->discountTotalAmount, $amount)) {
                 throw new InvalidArgumentException('Tax inclusive amount cannot be less than tax exclusive amount');
             }
         }
@@ -89,7 +90,7 @@ class InvoiceTotals implements ValidatableSection
                 throw new InvalidArgumentException('Discount total amount cannot be negative');
             }
 
-            if ($amount > $this->taxExclusiveAmount) {
+            if ($this->amountExceeds($amount, $this->taxExclusiveAmount)) {
                 throw new InvalidArgumentException('Discount total amount cannot be greater than tax exclusive amount');
             }
         }
@@ -113,7 +114,7 @@ class InvoiceTotals implements ValidatableSection
                 throw new InvalidArgumentException('Tax total amount cannot be negative');
             }
 
-            if ($this->taxInclusiveAmount > 0 && ($this->taxExclusiveAmount - $this->discountTotalAmount + $taxAmount) > $this->taxInclusiveAmount) {
+            if ($this->taxInclusiveAmount > 0 && $this->amountExceeds($this->taxExclusiveAmount - $this->discountTotalAmount + $taxAmount, $this->taxInclusiveAmount)) {
                 throw new InvalidArgumentException('Tax total amount would make tax inclusive amount invalid');
             }
         }
@@ -137,7 +138,7 @@ class InvoiceTotals implements ValidatableSection
                 throw new InvalidArgumentException('Payable amount cannot be negative');
             }
 
-            if ($this->taxInclusiveAmount > 0 && $amount < ($this->taxInclusiveAmount - $this->discountTotalAmount)) {
+            if ($this->taxInclusiveAmount > 0 && $this->amountExceeds($this->taxInclusiveAmount - $this->discountTotalAmount, $amount)) {
                 throw new InvalidArgumentException('Payable amount cannot be less than tax inclusive amount minus discounts');
             }
         }
@@ -239,10 +240,10 @@ class InvoiceTotals implements ValidatableSection
             }
 
             // Validate relationships between amounts
-            if ($this->taxInclusiveAmount < $this->taxExclusiveAmount - $this->discountTotalAmount) {
+            if ($this->amountExceeds($this->taxExclusiveAmount - $this->discountTotalAmount, $this->taxInclusiveAmount)) {
                 throw new InvalidArgumentException('Tax inclusive amount cannot be less than tax exclusive amount');
             }
-            if ($this->payableAmount < ($this->taxInclusiveAmount - $this->discountTotalAmount)) {
+            if ($this->amountExceeds($this->taxInclusiveAmount - $this->discountTotalAmount, $this->payableAmount)) {
                 throw new InvalidArgumentException('Payable amount cannot be less than tax inclusive amount minus allowances');
             }
         }

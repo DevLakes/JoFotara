@@ -44,13 +44,16 @@ class CustomerInformation implements ValidatableSection
      * Set the customer's identification number
      *
      * @param  string  $id  The identification number
-     * @param  string  $type  The type of ID (NIN, PN, or TIN)
+     * @param  string  $type  The type of ID (NIN, PN, or TIN; TN is accepted as well as TIN)
      *
      * @throws InvalidArgumentException If the ID type is invalid and validations are enabled
      */
     public function setId(string $id, string $type): self
     {
-        $validTypes = ['NIN', 'PN', 'TIN'];
+        // "TIN" is the name this SDK has always used for the buyer's tax number;
+        // "TN" is the scheme name of the integration guide. Both are accepted
+        // and kept as supplied; getIdScheme() gives the value that is sent.
+        $validTypes = ['NIN', 'PN', 'TIN', 'TN'];
         if ($this->validationsEnabled && ! in_array($type, $validTypes)) {
             throw new InvalidArgumentException('ID type must be one of: '.implode(', ', $validTypes));
         }
@@ -87,6 +90,32 @@ class CustomerInformation implements ValidatableSection
         $this->cityCode = $code;
 
         return $this;
+    }
+
+    /**
+     * Get the customer's ID
+     */
+    public function getId(): ?string
+    {
+        return $this->id;
+    }
+
+    /**
+     * Get the customer's ID type as it was supplied (NIN, PN, TIN or TN)
+     */
+    public function getIdType(): ?string
+    {
+        return $this->idType;
+    }
+
+    /**
+     * Get the scheme sent to JoFotara for the ID type: NIN, PN or TN. The
+     * integration guide names the tax number scheme "TN", so "TIN" is sent as
+     * "TN".
+     */
+    public function getIdScheme(): ?string
+    {
+        return $this->idType === 'TIN' ? 'TN' : $this->idType;
     }
 
     /**
@@ -160,7 +189,7 @@ class CustomerInformation implements ValidatableSection
         // Customer identification - always include with empty values if not set
         $xml[] = '        <cac:PartyIdentification>';
         $xml[] = sprintf('            <cbc:ID schemeID="%s">%s</cbc:ID>',
-            $this->escapeXml($this->idType ?? 'NIN'),
+            $this->escapeXml($this->getIdScheme() ?? 'NIN'),
             $this->escapeXml($this->id ?? '')
         );
         $xml[] = '        </cac:PartyIdentification>';
@@ -251,6 +280,18 @@ class CustomerInformation implements ValidatableSection
 
         if ($this->id === null || $this->idType === null) {
             throw new InvalidArgumentException('Customer ID and ID type are required');
+        }
+
+        if ($this->id !== '' && ! preg_match('/^\d+$/', $this->id)) {
+            throw new InvalidArgumentException('Customer ID must contain digits only');
+        }
+
+        if ($this->postalCode !== null && ! preg_match('/^\d{1,5}$/', $this->postalCode)) {
+            throw new InvalidArgumentException('Customer postal code must be at most 5 digits');
+        }
+
+        if ($this->phone !== null && ! preg_match('/^\d{9,14}$/', $this->phone)) {
+            throw new InvalidArgumentException('Customer phone must be 9 to 14 digits');
         }
     }
 }

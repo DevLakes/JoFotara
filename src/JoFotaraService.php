@@ -17,6 +17,12 @@ class JoFotaraService
 {
     private const API_URL = 'https://backend.jofotara.gov.jo/core/invoices/';
 
+    /**
+     * Maximum rounding difference accepted between the invoice totals and the
+     * values calculated from the line items
+     */
+    private const ROUNDING_TOLERANCE = 0.001;
+
     private BasicInvoiceInformation $basicInfo;
 
     private ?SellerInformation $sellerInfo = null;
@@ -28,6 +34,13 @@ class JoFotaraService
     private ?InvoiceItems $items = null;
 
     private ?InvoiceTotals $invoiceTotals = null;
+
+    /**
+     * The totals as the SDK last calculated them. While the totals object still
+     * holds exactly these values the caller has not overridden them, so they
+     * are recalculated whenever the line items change.
+     */
+    private ?array $calculatedTotals = null;
 
     private ?ReasonForReturn $reasonForReturn = null;
 
@@ -136,32 +149,59 @@ class JoFotaraService
         if (! $this->invoiceTotals) {
             $this->invoiceTotals = new InvoiceTotals;
             $this->invoiceTotals->setValidationsEnabled($this->validationsEnabled);
+            $this->calculatedTotals = $this->invoiceTotals->toArray();
 
             // If we have items, calculate totals from them
             if ($this->items && count($this->items->getItems()) > 0) {
-                $amountBeforeDiscount = 0.0;
-                $totalTaxAmount = 0.0;
-                $discountTotalAmount = 0.0;
-
-                foreach ($this->items->getItems() as $item) {
-                    $amountBeforeDiscount += $item->getAmountBeforeDiscount();
-                    $totalTaxAmount += $item->getTaxAmount();
-                    $discountTotalAmount += $item->getDiscount();
-                }
-
-                $taxInclusiveAmount = $amountBeforeDiscount - $discountTotalAmount + $totalTaxAmount;
-                $payableAmount = $taxInclusiveAmount;
-
-                $this->invoiceTotals
-                    ->setTaxExclusiveAmount($amountBeforeDiscount)
-                    ->setDiscountTotalAmount($discountTotalAmount)
-                    ->setTaxInclusiveAmount($taxInclusiveAmount)
-                    ->setTaxTotalAmount($totalTaxAmount)
-                    ->setPayableAmount($payableAmount);
+                $this->applyCalculatedTotals();
             }
+        } else {
+            $this->refreshCalculatedTotals();
         }
 
         return $this->invoiceTotals;
+    }
+
+    /**
+     * Set the totals from the current line items and remember the result
+     *
+     * @throws InvalidArgumentException If a line item is incomplete
+     */
+    private function applyCalculatedTotals(): void
+    {
+        $totals = $this->calculateTotalsFromItems();
+
+        $this->invoiceTotals
+            ->setTaxExclusiveAmount($totals['taxExclusiveAmount'])
+            ->setDiscountTotalAmount($totals['discountTotalAmount'])
+            ->setTaxInclusiveAmount($totals['taxInclusiveAmount'])
+            ->setTaxTotalAmount($totals['taxTotalAmount'])
+            ->setPayableAmount($totals['payableAmount']);
+
+        $this->calculatedTotals = $this->invoiceTotals->toArray();
+    }
+
+    /**
+     * Recalculate the totals if the line items changed since they were
+     * calculated, so that validation and the XML always use current figures.
+     * Totals the caller set explicitly are left as they are.
+     */
+    private function refreshCalculatedTotals(): void
+    {
+        if (! $this->invoiceTotals || ! $this->items || count($this->items->getItems()) === 0) {
+            return;
+        }
+
+        if ($this->invoiceTotals->toArray() !== $this->calculatedTotals) {
+            return;
+        }
+
+        try {
+            $this->applyCalculatedTotals();
+        } catch (InvalidArgumentException) {
+            // A line item is incomplete or inconsistent; the section validation
+            // that follows reports it with its own message
+        }
     }
 
     /**
@@ -223,63 +263,138 @@ class JoFotaraService
         $this->items->validateSection();
         $this->invoiceTotals->validateSection();
 
-        // Validate customer name requirement (Cross-section validation)
-        if ($this->customerInfo) {
-            $paymentMethod = $this->basicInfo->getPaymentMethod();
-            // Check if receivable (codes: 021, 022, 023)
-            $isReceivable = in_array($paymentMethod, ['021', '022', '023']);
+        $this->validateCustomerRequirements();
+        $this->validateItemsAgainstInvoiceType();
 
-            // Check threshold
-            $payableAmount = $this->invoiceTotals->getPayableAmount();
-            $isOverThreshold = $payableAmount > 10000;
+        // Cross-section validation (totals matching items)
+        if (count($this->items->getItems()) > 0) {
+            $providedTotals = $this->invoiceTotals->toArray();
 
-            if (($isReceivable || $isOverThreshold) && empty($this->customerInfo->getName())) {
-                throw new InvalidArgumentException('Customer name is required for receivable invoices or invoices over 10000 JOD');
-            }
-        }
-
-        // Cross-section validation (totals matching items) - only if validations are enabled
-        if ($this->validationsEnabled && $this->items && $this->invoiceTotals) {
-            $items = $this->items->getItems();
-            if (count($items) > 0) {
-                $calculatedTotals = new InvoiceTotals;
-
-                $amountBeforeDiscount = 0.0;
-                $taxTotalAmount = 0.0;
-                $discountTotalAmount = 0.0;
-
-                foreach ($items as $item) {
-                    $amountBeforeDiscount += $item->getAmountBeforeDiscount();
-                    $taxTotalAmount += $item->getTaxAmount();
-                    $discountTotalAmount += $item->getDiscount();
-                }
-
-                $taxInclusiveAmount = $amountBeforeDiscount - $discountTotalAmount + $taxTotalAmount;
-                $payableAmount = $taxInclusiveAmount;
-
-                $calculatedTotals
-                    // Set the base amount
-                    ->setTaxExclusiveAmount($amountBeforeDiscount)
-                    // Set the discount amount
-                    ->setDiscountTotalAmount($discountTotalAmount)
-                    // Set the tax amount
-                    ->setTaxTotalAmount($taxTotalAmount)
-                    // Set the final payable amount
-                    ->setTaxInclusiveAmount($taxInclusiveAmount)
-                    ->setPayableAmount($payableAmount);
-
-                $providedTotals = $this->invoiceTotals->toArray();
-                $expectedTotals = $calculatedTotals->toArray();
-
-                if ($providedTotals !== $expectedTotals) {
+            foreach ($this->calculateTotalsFromItems() as $key => $expected) {
+                // The integration guide allows a rounding difference of up to 0.001.
+                // Both sides are already rounded to nine decimals; rounding the
+                // difference as well keeps a difference of exactly 0.001 from
+                // being rejected because of binary floating point noise.
+                if (round(abs($providedTotals[$key] - $expected), 9) > self::ROUNDING_TOLERANCE) {
                     throw new InvalidArgumentException('Invoice totals do not match calculated values from line items');
                 }
             }
         }
     }
 
+    /**
+     * Calculate the invoice totals from the line items
+     *
+     * The sums are rounded to nine decimals, the precision InvoiceTotals stores
+     * and the XML carries, so that they compare digit for digit with the totals
+     * that will be sent.
+     *
+     * @return array{taxExclusiveAmount: float, taxInclusiveAmount: float, discountTotalAmount: float, taxTotalAmount: float, payableAmount: float}
+     */
+    private function calculateTotalsFromItems(): array
+    {
+        $amountBeforeDiscount = 0.0;
+        $taxTotalAmount = 0.0;
+        $specialTaxTotalAmount = 0.0;
+        $discountTotalAmount = 0.0;
+
+        foreach ($this->items->getItems() as $item) {
+            $amountBeforeDiscount += $item->getAmountBeforeDiscount();
+            $taxTotalAmount += $item->getTaxAmount();
+            $specialTaxTotalAmount += $item->getSpecialTax();
+            $discountTotalAmount += $item->getDiscount();
+        }
+
+        // Invoice total = total before discount - discounts + special tax + general tax
+        $taxInclusiveAmount = $amountBeforeDiscount - $discountTotalAmount + $specialTaxTotalAmount + $taxTotalAmount;
+
+        return [
+            'taxExclusiveAmount' => round($amountBeforeDiscount, 9),
+            'taxInclusiveAmount' => round($taxInclusiveAmount, 9),
+            'discountTotalAmount' => round($discountTotalAmount, 9),
+            // The invoice-level tax total carries the general sales tax only
+            'taxTotalAmount' => round($taxTotalAmount, 9),
+            'payableAmount' => round($taxInclusiveAmount, 9),
+        ];
+    }
+
+    /**
+     * Validate the buyer details that depend on the invoice type and total
+     *
+     * @throws InvalidArgumentException If a required buyer detail is missing
+     */
+    private function validateCustomerRequirements(): void
+    {
+        // Guide v1.5: the buyer name is mandatory when the invoice is receivable,
+        // or is a cash invoice worth more than 10,000 JOD "or the equivalent in
+        // foreign currencies". The rule is the same for every invoice type and
+        // for credit invoices.
+        if (empty($this->customerInfo->getName())) {
+            $exchangeRate = $this->basicInfo->getExchangeRate();
+
+            if ($this->basicInfo->isReceivable()
+                || ($exchangeRate !== null && round($this->invoiceTotals->getPayableAmount() * $exchangeRate, 9) > 10000)) {
+                throw new InvalidArgumentException('Customer name is required for receivable invoices or invoices over 10000 JOD');
+            }
+
+            // Foreign currency and no exchange rate: the JOD value is unknown,
+            // so the invoice cannot be shown to be under the threshold
+            if ($exchangeRate === null) {
+                throw new InvalidArgumentException('Customer name is required for receivable invoices or invoices over 10000 JOD, and the JOD value of this '.$this->basicInfo->getCurrency().' invoice is unknown. Use setExchangeRate() on the basic information to state it, or set the customer name');
+            }
+        }
+
+        // Development zone invoices require the buyer's tax number
+        if ($this->basicInfo->getTransactionType() === 'development_zone'
+            && ($this->customerInfo->getIdScheme() !== 'TN' || empty($this->customerInfo->getId()))) {
+            throw new InvalidArgumentException('Customer tax number (ID type TN) is required for development zone invoices');
+        }
+    }
+
+    /**
+     * Validate the line items against the rules of the invoice type
+     *
+     * @throws InvalidArgumentException If a line item breaks a rule of the invoice type
+     */
+    private function validateItemsAgainstInvoiceType(): void
+    {
+        $invoiceType = $this->basicInfo->getInvoiceType();
+        $transactionType = $this->basicInfo->getTransactionType();
+        $items = $this->items->getItems();
+        $itemsWithConsumerPrice = 0;
+
+        foreach ($items as $item) {
+            // Export, development zone, transit, foreign trade and free zone
+            // transfer sales invoices must be zero-rated (category O) on every line
+            if ($invoiceType !== 'income' && $transactionType !== 'local' && $item->getTaxCategory() !== 'O') {
+                throw new InvalidArgumentException("All items must be zero-rated (use zeroTax()) for '$transactionType' invoices");
+            }
+
+            if ($invoiceType !== 'special_sales' && $item->getSpecialTax() > 0) {
+                throw new InvalidArgumentException('Special tax is only allowed on special sales invoices');
+            }
+
+            if ($item->getConsumerPrice() !== null) {
+                $itemsWithConsumerPrice++;
+            }
+        }
+
+        if ($itemsWithConsumerPrice > 0) {
+            if ($invoiceType === 'income') {
+                throw new InvalidArgumentException('Consumer price is only allowed on general sales and special sales invoices');
+            }
+
+            if ($itemsWithConsumerPrice !== count($items)) {
+                throw new InvalidArgumentException('Consumer price must be set on all items of the invoice or on none of them');
+            }
+        }
+    }
+
     public function generateXml(): string
     {
+        // Bring calculated totals up to date with the line items
+        $this->refreshCalculatedTotals();
+
         // Validate sections before generating XML
         // This will respect the validationsEnabled flag
         $this->validateSections();
@@ -294,6 +409,9 @@ class JoFotaraService
 
         // Add UBLVersionID
         $xml[] = '<cbc:UBLVersionID>2.1</cbc:UBLVersionID>';
+
+        // Add ProfileID as required by the integration guide
+        $xml[] = '<cbc:ProfileID>reporting:1.0</cbc:ProfileID>';
 
         // Add basic information
         $xml[] = $this->basicInfo->toXml();
@@ -323,7 +441,8 @@ class JoFotaraService
 
         // Add items if set
         if ($this->items) {
-            $xml[] = $this->items->toXml();
+            // Special sales lines always carry the special tax subtotal
+            $xml[] = $this->items->toXml($this->basicInfo->getInvoiceType() === 'special_sales');
         }
 
         // Close root element
@@ -372,28 +491,8 @@ class JoFotaraService
             throw new RuntimeException('Failed to send invoice: '.$error);
         }
 
-        // For 403 responses, create a response object with authentication error
-        if ($statusCode === 403) {
-            return new JoFotaraResponse([
-                'error' => 'Authentication failed. Please check your client ID and secret.',
-                'code' => 'AUTH_ERROR',
-            ], $statusCode);
-        }
-
-        // Parse the response for other status codes
-        $result = json_decode($response, true);
-
-        // For empty responses or parsing errors, provide appropriate error message
-        if (empty($response) || json_last_error() !== JSON_ERROR_NONE) {
-            $result = [
-                'error' => empty($response) ?
-                    'Empty response from API' :
-                    'Invalid JSON response from API: '.json_last_error_msg(),
-                'raw_response' => $response,
-            ];
-        }
-
-        return new JoFotaraResponse($result, $statusCode);
+        // Status handling and body parsing live in JoFotaraResponse
+        return JoFotaraResponse::fromHttpResponse($response, $statusCode);
     }
 
     /**

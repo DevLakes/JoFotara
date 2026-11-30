@@ -68,7 +68,7 @@ class InvoiceItems implements ValidatableSection
      *
      * @throws InvalidArgumentException If no items exist and validations are enabled
      */
-    public function toXml(): string
+    public function toXml(bool $specialTaxBreakdown = false): string
     {
         if ($this->validationsEnabled && empty($this->items)) {
             throw new InvalidArgumentException('At least one invoice item is required');
@@ -76,7 +76,7 @@ class InvoiceItems implements ValidatableSection
 
         $xml = [];
         foreach ($this->items as $item) {
-            $xml[] = $item->toXml();
+            $xml[] = $item->toXml($specialTaxBreakdown);
         }
 
         return implode("\n", $xml);
