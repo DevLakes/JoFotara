@@ -64,11 +64,13 @@ class InvoiceItems implements ValidatableSection
     /**
      * Convert all invoice items to XML
      *
+     * @param  bool  $specialTaxBreakdown  Emit the special tax subtotal on every line (special sales invoices)
+     * @param  bool  $withTax  Emit the tax elements; false for income invoices, which carry none
      * @return string The XML representation
      *
      * @throws InvalidArgumentException If no items exist and validations are enabled
      */
-    public function toXml(bool $specialTaxBreakdown = false): string
+    public function toXml(bool $specialTaxBreakdown = false, bool $withTax = true): string
     {
         if ($this->validationsEnabled && empty($this->items)) {
             throw new InvalidArgumentException('At least one invoice item is required');
@@ -76,7 +78,7 @@ class InvoiceItems implements ValidatableSection
 
         $xml = [];
         foreach ($this->items as $item) {
-            $xml[] = $item->toXml($specialTaxBreakdown);
+            $xml[] = $item->toXml($specialTaxBreakdown, $withTax);
         }
 
         return implode("\n", $xml);

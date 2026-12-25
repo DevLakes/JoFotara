@@ -42,7 +42,7 @@ test('a transport failure is an exception, not a response', function () {
             return [false, 0, 'Operation timed out after 30000 milliseconds'];
         }
     };
-    $service->basicInformation()->setInvoiceId('INV-001')->setUuid('123e4567-e89b-12d3-a456-426614174000')->setIssueDate('16-02-2025')->setInvoiceType('income')->cash();
+    $service->basicInformation()->setInvoiceId('INV-001')->setUuid('123e4567-e89b-12d3-a456-426614174000')->setIssueDate('16-02-2025')->setInvoiceType('general_sales')->cash();
     $service->sellerInformation()->setTin('12345678')->setName('Seller');
     $service->supplierIncomeSource('123');
     $service->items()->addItem('1')->setQuantity(1)->setUnitPrice(10)->setDescription('Item')->tax(16);

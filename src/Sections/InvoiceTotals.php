@@ -151,9 +151,10 @@ class InvoiceTotals implements ValidatableSection
     /**
      * Convert the invoice totals to XML
      *
+     * @param  bool  $withTax  Emit the tax total; false for income invoices, which carry none
      * @return string The XML representation
      */
-    public function toXml(): string
+    public function toXml(bool $withTax = true): string
     {
         if ($this->validationsEnabled) {
             if ($this->taxInclusiveAmount == 0) {
@@ -179,9 +180,11 @@ class InvoiceTotals implements ValidatableSection
         }
 
         // Tax total
-        $xml[] = '<cac:TaxTotal>';
-        $xml[] = sprintf('    <cbc:TaxAmount currencyID="JO">%.9f</cbc:TaxAmount>', $this->taxTotalAmount);
-        $xml[] = '</cac:TaxTotal>';
+        if ($withTax) {
+            $xml[] = '<cac:TaxTotal>';
+            $xml[] = sprintf('    <cbc:TaxAmount currencyID="JO">%.9f</cbc:TaxAmount>', $this->taxTotalAmount);
+            $xml[] = '</cac:TaxTotal>';
+        }
 
         // Monetary totals
         $xml[] = '<cac:LegalMonetaryTotal>';

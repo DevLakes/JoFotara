@@ -24,6 +24,8 @@ class InvoiceLineItem implements ValidatableSection
 
     private string $taxCategory = 'S'; // Default to standard rate
 
+    private bool $taxCategorySet = false;
+
     private float $taxPercent = 16.0; // Default to 16%
 
     private string $unitCode = 'PCE'; // Default to piece
@@ -203,6 +205,15 @@ class InvoiceLineItem implements ValidatableSection
     }
 
     /**
+     * Whether a tax rate was set on this item, as opposed to the default 16%
+     * that applies on sales invoices when nothing is set
+     */
+    public function hasExplicitTaxRate(): bool
+    {
+        return $this->taxCategorySet && $this->taxCategory === 'S';
+    }
+
+    /**
      * Get the tax category (S, Z or O)
      */
     public function getTaxCategory(): string
@@ -249,6 +260,7 @@ class InvoiceLineItem implements ValidatableSection
         }
 
         $this->taxCategory = $category;
+        $this->taxCategorySet = true;
 
         return $this;
     }
@@ -335,10 +347,11 @@ class InvoiceLineItem implements ValidatableSection
      * Convert the line item to XML
      *
      * @param  bool  $specialTaxBreakdown  Emit the special tax subtotal even when the special tax is zero (special sales invoices)
+     * @param  bool  $withTax  Emit the tax elements; false for income invoices, which carry none
      *
      * @throws InvalidArgumentException If required fields are missing
      */
-    public function toXml(bool $specialTaxBreakdown = false): string
+    public function toXml(bool $specialTaxBreakdown = false, bool $withTax = true): string
     {
         if (! isset($this->quantity)) {
             throw new InvalidArgumentException('Quantity is required');
@@ -366,39 +379,41 @@ class InvoiceLineItem implements ValidatableSection
         );
 
         // Tax information
-        $xml[] = '    <cac:TaxTotal>';
-        $xml[] = sprintf('        <cbc:TaxAmount currencyID="JO">%.9f</cbc:TaxAmount>', $taxAmount);
-        $xml[] = sprintf('        <cbc:RoundingAmount currencyID="JO">%.9f</cbc:RoundingAmount>', $taxInclusiveAmount);
-        $withSpecialTax = $specialTaxBreakdown || $this->specialTax > 0;
-        if ($withSpecialTax) {
-            // Special sales tax subtotal (an amount, no percentage)
+        if ($withTax) {
+            $xml[] = '    <cac:TaxTotal>';
+            $xml[] = sprintf('        <cbc:TaxAmount currencyID="JO">%.9f</cbc:TaxAmount>', $taxAmount);
+            $xml[] = sprintf('        <cbc:RoundingAmount currencyID="JO">%.9f</cbc:RoundingAmount>', $taxInclusiveAmount);
+            $withSpecialTax = $specialTaxBreakdown || $this->specialTax > 0;
+            if ($withSpecialTax) {
+                // Special sales tax subtotal (an amount, no percentage)
+                $xml[] = '        <cac:TaxSubtotal>';
+                $xml[] = sprintf('            <cbc:TaxableAmount currencyID="JO">%.9f</cbc:TaxableAmount>', $taxExclusiveAmount);
+                $xml[] = sprintf('            <cbc:TaxAmount currencyID="JO">%.9f</cbc:TaxAmount>', $this->specialTax);
+                $xml[] = '            <cac:TaxCategory>';
+                $xml[] = '                <cbc:ID schemeAgencyID="6" schemeID="UN/ECE 5305">S</cbc:ID>';
+                $xml[] = '                <cac:TaxScheme>';
+                $xml[] = '                    <cbc:ID schemeAgencyID="6" schemeID="UN/ECE 5153">OTH</cbc:ID>';
+                $xml[] = '                </cac:TaxScheme>';
+                $xml[] = '            </cac:TaxCategory>';
+                $xml[] = '        </cac:TaxSubtotal>';
+            }
             $xml[] = '        <cac:TaxSubtotal>';
-            $xml[] = sprintf('            <cbc:TaxableAmount currencyID="JO">%.9f</cbc:TaxableAmount>', $taxExclusiveAmount);
-            $xml[] = sprintf('            <cbc:TaxAmount currencyID="JO">%.9f</cbc:TaxAmount>', $this->specialTax);
+            if ($withSpecialTax) {
+                $xml[] = sprintf('            <cbc:TaxableAmount currencyID="JO">%.9f</cbc:TaxableAmount>', $taxExclusiveAmount);
+            }
+            $xml[] = sprintf('            <cbc:TaxAmount currencyID="JO">%.9f</cbc:TaxAmount>', $taxAmount);
             $xml[] = '            <cac:TaxCategory>';
-            $xml[] = '                <cbc:ID schemeAgencyID="6" schemeID="UN/ECE 5305">S</cbc:ID>';
+            $xml[] = sprintf('                <cbc:ID schemeAgencyID="6" schemeID="UN/ECE 5305">%s</cbc:ID>',
+                $this->escapeXml($this->taxCategory)
+            );
+            $xml[] = sprintf('                <cbc:Percent>%.9f</cbc:Percent>', $this->taxPercent);
             $xml[] = '                <cac:TaxScheme>';
-            $xml[] = '                    <cbc:ID schemeAgencyID="6" schemeID="UN/ECE 5153">OTH</cbc:ID>';
+            $xml[] = '                    <cbc:ID schemeAgencyID="6" schemeID="UN/ECE 5153">VAT</cbc:ID>';
             $xml[] = '                </cac:TaxScheme>';
             $xml[] = '            </cac:TaxCategory>';
             $xml[] = '        </cac:TaxSubtotal>';
+            $xml[] = '    </cac:TaxTotal>';
         }
-        $xml[] = '        <cac:TaxSubtotal>';
-        if ($withSpecialTax) {
-            $xml[] = sprintf('            <cbc:TaxableAmount currencyID="JO">%.9f</cbc:TaxableAmount>', $taxExclusiveAmount);
-        }
-        $xml[] = sprintf('            <cbc:TaxAmount currencyID="JO">%.9f</cbc:TaxAmount>', $taxAmount);
-        $xml[] = '            <cac:TaxCategory>';
-        $xml[] = sprintf('                <cbc:ID schemeAgencyID="6" schemeID="UN/ECE 5305">%s</cbc:ID>',
-            $this->escapeXml($this->taxCategory)
-        );
-        $xml[] = sprintf('                <cbc:Percent>%.9f</cbc:Percent>', $this->taxPercent);
-        $xml[] = '                <cac:TaxScheme>';
-        $xml[] = '                    <cbc:ID schemeAgencyID="6" schemeID="UN/ECE 5153">VAT</cbc:ID>';
-        $xml[] = '                </cac:TaxScheme>';
-        $xml[] = '            </cac:TaxCategory>';
-        $xml[] = '        </cac:TaxSubtotal>';
-        $xml[] = '    </cac:TaxTotal>';
 
         // Item description
         $xml[] = '    <cac:Item>';

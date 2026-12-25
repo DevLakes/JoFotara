@@ -28,7 +28,7 @@ function sendWithHttpResult(string|false|null $body, int $statusCode, ?string $t
         ->setInvoiceId('INV-001')
         ->setUuid('123e4567-e89b-12d3-a456-426614174000')
         ->setIssueDate('16-02-2025')
-        ->setInvoiceType('income')
+        ->setInvoiceType('general_sales')
         ->cash();
     $service->sellerInformation()->setTin('12345678')->setName('Seller');
     $service->supplierIncomeSource('123');

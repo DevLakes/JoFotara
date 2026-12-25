@@ -25,6 +25,7 @@ Aligns the SDK with version 1.5 (May 2026) of the JoFotara technical integration
 
 ### Fixed
 
+- Income invoices were taxed at 16% unless every item was marked exempt or zero-rated, and carried tax elements the guide does not define for them. They now carry no tax, and a tax rate on an income invoice item is refused.
 - Valid invoices were refused because amounts were compared as exact floating point numbers: automatically calculated totals (about 29% of simple invoices, e.g. 7 x 640.86 at 5%) and full line discounts (e.g. 3 x 1.15 with a discount of 3.45).
 - Totals calculated by the SDK went stale when line items changed afterwards; they are now recalculated.
 - The original invoice total on credit invoices was written with a thousands separator and two decimals.

@@ -159,6 +159,8 @@ So an exchange rate is needed only for a foreign currency cash invoice that has 
 
 ### Tax Handling
 
+> **Income invoices carry no tax.** They are for sellers not registered for sales tax, so the SDK leaves out every tax element and the total is simply net of discounts. Do not call `tax()` on their items: it is refused. `taxExempted()` and `zeroTax()` are accepted but not needed. On sales invoices an item without a tax setting is taxed at 16%.
+
 The SDK supports various tax scenarios. Accepted general sales tax rates are 1, 2, 3, 4, 5, 7, 8, 10 and 16.
 
 ```php
@@ -477,6 +479,7 @@ This version follows version 1.5 of the integration guide. No public method or c
 
 - **Buyer ID**: digits only for every type (`NIN`, `PN`, `TIN`). If you were sending alphanumeric passport numbers under `PN`, send the numeric personal number instead.
 - **Buyer postal code and phone**: at most 5 digits, and 9 to 14 digits.
+- **Income invoices**: they no longer carry tax. Items without a tax setting used to be taxed at 16%, and the XML contained tax elements the guide does not define for income invoices. Calling `tax()` on an income invoice item is now refused; remove the call.
 - **Tax rates**: only 1, 2, 3, 4, 5, 7, 8, 10 and 16 are accepted for the standard category.
 - **`isSuccess()`** is now `false` when the API reports `SUBMITTED` or `ALREADY_SUBMITTED` without a QR code, and `getErrors()` then contains a `QR_CODE_MISSING` error. Code that only checked `isSuccess()` needs no change; code that treated any `SUBMITTED` status as final should rely on `isSuccess()`.
 - **Error codes and categories**: errors for HTTP 500, 504 and other unexpected statuses used to be reported as `API_ERROR` / `API Validation`. They are now `SERVER_ERROR` / `Server Error`, `GATEWAY_TIMEOUT` / `Gateway Timeout` and `HTTP_ERROR` / `HTTP`. Messages and the handling of 400 and 403 are unchanged.

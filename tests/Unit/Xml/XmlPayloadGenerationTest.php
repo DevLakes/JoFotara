@@ -7,7 +7,7 @@ use JBadarneh\JoFotara\Traits\XmlHelperTrait;
 uses(XmlSchemaValidator::class, XmlHelperTrait::class);
 
 // Helper function to set up common invoice sections
-function setupBasicInvoice(string $invoiceType = 'income'): JoFotaraService
+function setupBasicInvoice(string $invoiceType = 'general_sales'): JoFotaraService
 {
     $invoice = new JoFotaraService('test-client-id', 'test-client-secret');
 
@@ -127,7 +127,7 @@ test('it throws exception when manually set totals do not match item calculation
         ->setInvoiceId('INV-001')
         ->setUuid('123e4567-e89b-12d3-a456-426614174000')
         ->setIssueDate('16-02-2025')
-        ->setInvoiceType('income')
+        ->setInvoiceType('general_sales')
         ->cash();
 
     // Add required seller info
@@ -168,7 +168,7 @@ test('it checks the validity of the calculation when a discount is applied (manu
         ->setInvoiceId('INV-001')
         ->setUuid('123e4567-e89b-12d3-a456-426614174000')
         ->setIssueDate('16-02-2025')
-        ->setInvoiceType('income')
+        ->setInvoiceType('general_sales')
         ->cash();
     // Add required seller info
     $invoice->sellerInformation()
@@ -206,7 +206,7 @@ test('it checks the validity of the calculation when a discount is applied (auto
         ->setInvoiceId('INV-001')
         ->setUuid('123e4567-e89b-12d3-a456-426614174000')
         ->setIssueDate('16-02-2025')
-        ->setInvoiceType('income')
+        ->setInvoiceType('general_sales')
         ->cash();
     // Add required seller info
     $invoice->sellerInformation()
@@ -386,9 +386,6 @@ test('generates valid XML for cash invoice with tax exempt item', function () {
         </cac:PartyIdentification>
     </cac:Party>
 </cac:SellerSupplierParty>
-<cac:TaxTotal>
-    <cbc:TaxAmount currencyID="JO">0.000000000</cbc:TaxAmount>
-</cac:TaxTotal>
 <cac:LegalMonetaryTotal>
     <cbc:TaxExclusiveAmount currencyID="JO">20.000000000</cbc:TaxExclusiveAmount>
     <cbc:TaxInclusiveAmount currencyID="JO">20.000000000</cbc:TaxInclusiveAmount>
@@ -398,20 +395,6 @@ test('generates valid XML for cash invoice with tax exempt item', function () {
     <cbc:ID>1</cbc:ID>
     <cbc:InvoicedQuantity unitCode="PCE">2.000000000</cbc:InvoicedQuantity>
     <cbc:LineExtensionAmount currencyID="JO">20.000000000</cbc:LineExtensionAmount>
-    <cac:TaxTotal>
-        <cbc:TaxAmount currencyID="JO">0.000000000</cbc:TaxAmount>
-        <cbc:RoundingAmount currencyID="JO">20.000000000</cbc:RoundingAmount>
-        <cac:TaxSubtotal>
-            <cbc:TaxAmount currencyID="JO">0.000000000</cbc:TaxAmount>
-            <cac:TaxCategory>
-                <cbc:ID schemeAgencyID="6" schemeID="UN/ECE 5305">Z</cbc:ID>
-                <cbc:Percent>0.000000000</cbc:Percent>
-                <cac:TaxScheme>
-                    <cbc:ID schemeAgencyID="6" schemeID="UN/ECE 5153">VAT</cbc:ID>
-                </cac:TaxScheme>
-            </cac:TaxCategory>
-        </cac:TaxSubtotal>
-    </cac:TaxTotal>
     <cac:Item>
         <cbc:Name>Test Item</cbc:Name>
     </cac:Item>
@@ -530,7 +513,7 @@ test('it auto-calculates invoice totals correctly', function () {
         ->setInvoiceId('INV-001')
         ->setUuid('123e4567-e89b-12d3-a456-426614174000')
         ->setIssueDate('16-02-2025')
-        ->setInvoiceType('income')
+        ->setInvoiceType('general_sales')
         ->cash();
 
     // Add required seller info

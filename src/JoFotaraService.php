@@ -300,9 +300,12 @@ class JoFotaraService
 
         foreach ($this->items->getItems() as $item) {
             $amountBeforeDiscount += $item->getAmountBeforeDiscount();
-            $taxTotalAmount += $item->getTaxAmount();
-            $specialTaxTotalAmount += $item->getSpecialTax();
             $discountTotalAmount += $item->getDiscount();
+
+            if ($this->carriesTax()) {
+                $taxTotalAmount += $item->getTaxAmount();
+                $specialTaxTotalAmount += $item->getSpecialTax();
+            }
         }
 
         // Invoice total = total before discount - discounts + special tax + general tax
@@ -316,6 +319,16 @@ class JoFotaraService
             'taxTotalAmount' => round($taxTotalAmount, 9),
             'payableAmount' => round($taxInclusiveAmount, 9),
         ];
+    }
+
+    /**
+     * Whether the invoice type carries tax. Income invoices are for sellers not
+     * registered for sales tax: the integration guide gives them no tax element
+     * and a total that is simply net of discounts.
+     */
+    private function carriesTax(): bool
+    {
+        return $this->basicInfo->getInvoiceType() !== 'income';
     }
 
     /**
@@ -363,7 +376,11 @@ class JoFotaraService
         $items = $this->items->getItems();
         $itemsWithConsumerPrice = 0;
 
-        foreach ($items as $item) {
+        foreach ($items as $id => $item) {
+            if (! $this->carriesTax() && $item->hasExplicitTaxRate()) {
+                throw new InvalidArgumentException("Income invoices cannot carry tax: remove the tax rate from item '$id'");
+            }
+
             // Export, development zone, transit, foreign trade and free zone
             // transfer sales invoices must be zero-rated (category O) on every line
             if ($invoiceType !== 'income' && $transactionType !== 'local' && $item->getTaxCategory() !== 'O') {
@@ -437,12 +454,12 @@ class JoFotaraService
         }
 
         // Add invoice totals
-        $xml[] = $this->invoiceTotals->toXml();
+        $xml[] = $this->invoiceTotals->toXml($this->carriesTax());
 
         // Add items if set
         if ($this->items) {
             // Special sales lines always carry the special tax subtotal
-            $xml[] = $this->items->toXml($this->basicInfo->getInvoiceType() === 'special_sales');
+            $xml[] = $this->items->toXml($this->basicInfo->getInvoiceType() === 'special_sales', $this->carriesTax());
         }
 
         // Close root element
