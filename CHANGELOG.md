@@ -2,9 +2,11 @@
 
 All notable changes to `jofotara` will be documented in this file.
 
-## Unreleased
+## v2.0.0-beta.1 - 2026-12-30
 
-Aligns the SDK with version 1.5 (May 2026) of the JoFotara technical integration guide.
+Aligns the SDK with version 1.5 (May 2026) of the JoFotara technical integration guide and adds the compliance engine. Tested on PHP 8.3 to 8.6.
+
+**Beta:** not yet tested against the live JoFotara API. The shipped tax rules are unapproved drafts. If you upgrade from 1.0, read "Upgrading" in the README first.
 
 ### Added
 

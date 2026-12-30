@@ -19,8 +19,16 @@ For applications that issue many invoices, the SDK includes an engine with appro
 
 ## 📦 Installation
 
+This is the DevLakes fork. It keeps the original package name, so add this repository to the `composer.json` of your project first; otherwise Composer installs the original package without these changes:
+
+```json
+"repositories": [
+    { "type": "vcs", "url": "https://github.com/DevLakes/JoFotara" }
+]
+```
+
 ```bash
-composer require jafar-albadarneh/jofotara
+composer require "jafar-albadarneh/jofotara:^2.0@beta"
 ```
 
 ## 🚀 Quick Start
