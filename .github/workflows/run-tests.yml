@@ -49,3 +49,38 @@ jobs:
 
       - name: Execute tests
         run: vendor/bin/pest --no-coverage
+
+  mysql:
+    name: Compliance engine on MySQL
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: root
+        ports:
+          - 3306:3306
+        options: --health-cmd="mysqladmin ping -proot" --health-interval=5s --health-retries=20
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: 8.3
+          extensions: dom, curl, libxml, mbstring, pdo, pdo_mysql, bcmath
+          coverage: none
+
+      - name: Install dependencies
+        run: composer update --prefer-stable --prefer-dist --no-interaction
+
+      - name: Execute tests
+        run: vendor/bin/pest --no-coverage tests/Compliance
+        env:
+          JOFOTARA_TEST_DSN: mysql:host=127.0.0.1;port=3306
+          JOFOTARA_TEST_USER: root
+          JOFOTARA_TEST_PASSWORD: root
