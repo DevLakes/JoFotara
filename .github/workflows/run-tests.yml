@@ -40,7 +40,9 @@ jobs:
           echo "::add-matcher::${{ runner.tool_cache }}/phpunit.json"
 
       - name: Install dependencies
-        run: composer update --${{ matrix.stability }} --prefer-dist --no-interaction
+        # The test tools do not declare PHP 8.6 support yet; "php+" ignores only
+        # their upper version limit. Drop it once they do.
+        run: composer update --${{ matrix.stability }} --prefer-dist --no-interaction ${{ matrix.php == 8.6 && '--ignore-platform-req=php+' || '' }}
 
       - name: List Installed Dependencies
         run: composer show -D
