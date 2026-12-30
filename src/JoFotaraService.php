@@ -23,6 +23,16 @@ class JoFotaraService
      */
     private const ROUNDING_TOLERANCE = 0.001;
 
+    /**
+     * Seconds to wait for the connection to be established
+     */
+    private const CONNECT_TIMEOUT = 10;
+
+    /**
+     * Seconds to wait for the whole request, connection included
+     */
+    private int $timeout = 60;
+
     private BasicInvoiceInformation $basicInfo;
 
     private ?SellerInformation $sellerInfo = null;
@@ -513,6 +523,28 @@ class JoFotaraService
     }
 
     /**
+     * Set how long send() waits for JoFotara before giving up. Defaults to 60
+     * seconds.
+     *
+     * After a timeout the invoice may or may not have been received: send it
+     * again with the same invoice ID and UUID, never with a new UUID.
+     *
+     * @param  int  $seconds  Maximum duration of the whole request
+     *
+     * @throws InvalidArgumentException If the timeout is less than one second
+     */
+    public function setTimeout(int $seconds): self
+    {
+        if ($seconds < 1) {
+            throw new InvalidArgumentException('Timeout must be at least 1 second');
+        }
+
+        $this->timeout = $seconds;
+
+        return $this;
+    }
+
+    /**
      * Execute the HTTP request
      *
      * @param  string  $url  The URL to send the request to
@@ -528,12 +560,13 @@ class JoFotaraService
             CURLOPT_POST => true,
             CURLOPT_HTTPHEADER => $headers,
             CURLOPT_POSTFIELDS => $body,
+            CURLOPT_CONNECTTIMEOUT => min(self::CONNECT_TIMEOUT, $this->timeout),
+            CURLOPT_TIMEOUT => $this->timeout,
         ]);
 
         $response = curl_exec($curlHandle);
         $statusCode = curl_getinfo($curlHandle, CURLINFO_HTTP_CODE);
         $error = curl_error($curlHandle);
-        curl_close($curlHandle);
 
         return [$response, $statusCode, $error];
     }

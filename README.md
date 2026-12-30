@@ -449,7 +449,7 @@ The `send()` method handles the complete flow:
 ```php
 try {
     $response = $invoice->send();
-    $qrCode = $response['qrCode'];
+    $qrCode = $response->getQrCode();
 } catch (InvalidArgumentException $e) {
     // Handle validation errors
     echo $e->getMessage();
@@ -458,6 +458,8 @@ try {
     echo $e->getMessage();
 }
 ```
+
+`send()` gives up after 60 seconds and throws a `RuntimeException`. Change the limit with `$invoice->setTimeout(30)`. After a timeout JoFotara may still have received the invoice, so send it again with the **same** invoice ID and UUID.
 
 ## Validation
 

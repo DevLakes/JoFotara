@@ -10,6 +10,7 @@ Aligns the SDK with version 1.5 (May 2026) of the JoFotara technical integration
 
 - Transaction types for every invoice type: export, development zone, transit, foreign trade and free zone transfer (`setTransactionType()`), 36 payment method codes in total (`getSupportedPaymentMethods()`).
 - Invoice currency (`setCurrency()`) with the 18 currencies JoFotara accepts.
+- `setTimeout()`: how long `send()` waits for JoFotara, 60 seconds by default. There was no limit before.
 - `setExchangeRate()`: the JOD value of one unit of the invoice currency, used only to apply the buyer name rule to foreign currency cash invoices. It is never sent to JoFotara.
 - Special sales tax per line (`setSpecialTax()`) and consumer price (`setConsumerPrice()`).
 - `JoFotaraResponse::fromHttpResponse()`, `isAlreadySubmitted()`, `hasQrCode()` and the `CATEGORY_*` constants.
