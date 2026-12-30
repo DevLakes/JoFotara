@@ -19,24 +19,10 @@ trait XmlSchemaValidator
         $originalErrorReporting = libxml_use_internal_errors(true);
         $originalUseErrors = libxml_use_internal_errors(true);
 
-        // Get absolute paths for schema directories
-        $mainSchemaDir = realpath(__DIR__.'/../Fixtures');
-        $commonSchemaDir = realpath(__DIR__.'/../common');
-
-        // Read and modify the main schema
-        $mainSchemaPath = $mainSchemaDir.'/UBL-Invoice-2.1.xsd';
-        $mainSchemaContent = file_get_contents($mainSchemaPath);
-
-        // Replace relative paths with absolute paths in the schema
-        $mainSchemaContent = str_replace(
-            '../common/',
-            $commonSchemaDir.'/',
-            $mainSchemaContent
-        );
-
-        // Save modified schema to temporary file
-        $tempSchemaFile = tempnam(sys_get_temp_dir(), 'schema');
-        file_put_contents($tempSchemaFile, $mainSchemaContent);
+        // The schema imports its parts from ../common with relative paths, so it is
+        // validated in place. Forward slashes are needed for libxml to resolve
+        // those imports on Windows.
+        $schemaPath = str_replace('\\', '/', realpath(__DIR__.'/../Fixtures/UBL-Invoice-2.1.xsd'));
 
         // Create a new DOM document with validation
         $dom = new DOMDocument;
@@ -47,14 +33,13 @@ trait XmlSchemaValidator
         $dom->loadXML($xml);
 
         // Validate against schema
-        $isValid = $dom->schemaValidate($tempSchemaFile);
+        $isValid = $dom->schemaValidate($schemaPath);
 
         // Get any validation errors
         $errors = libxml_get_errors();
         libxml_clear_errors();
 
         // Clean up
-        unlink($tempSchemaFile);
         libxml_use_internal_errors($originalUseErrors);
 
         return [
