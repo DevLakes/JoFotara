@@ -44,6 +44,8 @@ The IT incentive matters most: several reports say IT services sold **inside** J
 
 ## Questions for ISTD or your tax adviser
 
+Ready to send in Arabic: [questions-ar.md](questions-ar.md).
+
 **Tax treatment**
 
 1. Which IT services fall under the 0% sales tax decision? Please name the decision, its list of services, conditions and end date. Are hosting, domains, VPS resale and SaaS subscriptions included?
