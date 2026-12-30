@@ -13,6 +13,10 @@ A powerful, developer-friendly PHP SDK for seamless integration with Jordan's el
 - 💳 **Flexible Payment Methods**: Handle both cash and receivable transactions
 - 🧮 **Automatic Calculations**: Built-in tax and total calculations
 
+## 🧾 Compliance engine
+
+For applications that issue many invoices, the SDK includes an engine with approved, versioned tax rules, multi-currency invoices with JOD equivalents, immutable issued documents, credit notes, payments, reconciliation and reliable submission, usable from PHP or over HTTP. See [docs/compliance](docs/compliance/README.md). It is optional: everything below works without it.
+
 ## 📦 Installation
 
 ```bash

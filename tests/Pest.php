@@ -1,5 +1,7 @@
 <?php
 
+use JBadarneh\JoFotara\Compliance\Support\ComplianceException;
+use JBadarneh\JoFotara\Compliance\Support\ValidationFailed;
 use JBadarneh\JoFotara\JoFotaraService;
 
 // Helpers shared by the review regression tests
@@ -43,4 +45,34 @@ function jsonSyntaxError(string $body): string
         ->and(json_last_error_msg())->toStartWith('Syntax error');
 
     return json_last_error_msg();
+}
+
+/**
+ * Codes of the findings that make the engine refuse a document
+ *
+ * @return list<string>
+ */
+function issueCodes(callable $action): array
+{
+    try {
+        $action();
+    } catch (ValidationFailed $e) {
+        return array_values(array_unique(array_map(fn ($issue) => $issue->code, array_filter($e->issues, fn ($issue) => $issue->severity !== 'warning'))));
+    }
+
+    return [];
+}
+
+/**
+ * Error code of the refusal, or null when the action went through
+ */
+function refusal(callable $action): ?string
+{
+    try {
+        $action();
+    } catch (ComplianceException $e) {
+        return $e->errorCode;
+    }
+
+    return null;
 }

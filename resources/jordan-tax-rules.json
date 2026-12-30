@@ -1,0 +1,146 @@
+{
+  "format": "jofotara-tax-rules/1",
+  "notice": "Starting point for review, not tax advice. Every rule is imported as a draft, needs an effective date and must be approved by a qualified person before it can be used.",
+  "rules": [
+    {
+      "rule_id": "JO-GST-STANDARD-16",
+      "title": "Standard rate, taxable supplies other than IT services",
+      "category": "standard",
+      "rate": "16",
+      "effective_from": null,
+      "service_categories": [
+        "general_taxable"
+      ],
+      "customer_locations": [
+        "domestic"
+      ],
+      "delivery_locations": [
+        "domestic"
+      ],
+      "supplier_registered": true,
+      "legal_reference": "General Sales Tax Law No. 6 of 1994 as amended, art. 4(b)(1) and art. 6(a)",
+      "source_url": "https://online.sarhint.com/tax-library/sales-tax-law-6-1994",
+      "conditions": "The service is not listed in Schedule 2 (zero rate) or Schedule 3 (exempt) and has no reduced rate.",
+      "open_questions": [
+        "Source is a law library copy; istd.gov.jo could not be reached. Compare with the current official text."
+      ],
+      "needs_legal_verification": true
+    },
+    {
+      "rule_id": "JO-IT-SERVICES-ZERO",
+      "title": "IT services sold inside Jordan at zero rate (Council of Ministers IT incentives)",
+      "category": "zero_rated",
+      "rate": "0",
+      "effective_from": null,
+      "service_categories": [
+        "hosting",
+        "saas",
+        "software_development",
+        "it_consulting",
+        "vps_reseller"
+      ],
+      "customer_locations": [
+        "domestic"
+      ],
+      "delivery_locations": [
+        "domestic"
+      ],
+      "supplier_registered": true,
+      "manual_only": true,
+      "legal_reference": "Council of Ministers decision on IT sector incentives (2016); decision number, conditions and list of services NOT verified",
+      "source_url": "https://www.modee.gov.jo/AR/Pages/%D8%AA%D9%83%D9%86%D9%88%D9%84%D9%88%D8%AC%D9%8A%D8%A7_%D8%A7%D9%84%D9%85%D8%B9%D9%84%D9%88%D9%85%D8%A7%D8%AA_%D9%81%D9%8A_%D8%A7%D9%84%D8%A3%D8%B1%D8%AF%D9%86",
+      "conditions": "Reported by the Ministry of Digital Economy as 0% sales tax on IT services. Which services qualify, and whether the company must be registered for the incentive, is not known.",
+      "open_questions": [
+        "Obtain the decision and its list of services.",
+        "Are hosting, VPS resale and SaaS subscriptions covered, or only software development?",
+        "Is a certificate or registration required?",
+        "Is it still in force, and until when?"
+      ],
+      "needs_legal_verification": true
+    },
+    {
+      "rule_id": "JO-IT-SERVICES-16",
+      "title": "IT services sold inside Jordan at the standard rate, where the incentive does not apply",
+      "category": "standard",
+      "rate": "16",
+      "effective_from": null,
+      "service_categories": [
+        "hosting",
+        "saas",
+        "software_development",
+        "it_consulting",
+        "vps_reseller"
+      ],
+      "customer_locations": [
+        "domestic"
+      ],
+      "delivery_locations": [
+        "domestic"
+      ],
+      "supplier_registered": true,
+      "manual_only": true,
+      "legal_reference": "General Sales Tax Law No. 6 of 1994 as amended, art. 4(b)(1) and art. 6(a)",
+      "source_url": "https://online.sarhint.com/tax-library/sales-tax-law-6-1994",
+      "conditions": "For IT services that do not qualify for the zero rate.",
+      "open_questions": [
+        "Decide per service category together with JO-IT-SERVICES-ZERO, then narrow service_categories and set manual_only to false in both."
+      ],
+      "needs_legal_verification": true
+    },
+    {
+      "rule_id": "JO-EXPORT-SERVICES-ZERO",
+      "title": "Services exported from Jordan",
+      "category": "zero_rated",
+      "rate": "0",
+      "effective_from": null,
+      "service_categories": [
+        "hosting",
+        "saas",
+        "software_development",
+        "it_consulting",
+        "vps_reseller",
+        "general_taxable"
+      ],
+      "customer_locations": [
+        "foreign"
+      ],
+      "delivery_locations": [
+        "foreign"
+      ],
+      "supplier_registered": true,
+      "manual_only": true,
+      "jofotara_transaction_type": "export",
+      "legal_reference": "General Sales Tax Law No. 6 of 1994 as amended, art. 7(a)(2)",
+      "source_url": "https://online.sarhint.com/tax-library/sales-tax-law-6-1994",
+      "conditions": "Services exported outside the Kingdom are taxed at zero. The law text consulted does not define the export of a service.",
+      "open_questions": [
+        "Art. 4 bis is reported to treat a service as supplied in Jordan when the work is performed or any benefit is obtained there by a supplier with a business in Jordan. When is a service performed in Jordan for a foreign customer an export?",
+        "What evidence of export must be kept?"
+      ],
+      "needs_legal_verification": true
+    },
+    {
+      "rule_id": "JO-SUPPLIER-NOT-REGISTERED",
+      "title": "Seller not registered for sales tax",
+      "category": "supplier_not_registered",
+      "rate": "0",
+      "effective_from": null,
+      "service_categories": [
+        "hosting",
+        "saas",
+        "software_development",
+        "it_consulting",
+        "vps_reseller",
+        "general_taxable"
+      ],
+      "supplier_registered": false,
+      "legal_reference": "JoFotara integration guide v1.5, p. 10: income invoices are for taxpayers not registered for sales tax",
+      "source_url": "docs/integration-guide-v1.5-ar.pdf",
+      "conditions": "The company is below the registration threshold and not registered voluntarily (art. 14).",
+      "open_questions": [
+        "Which transaction type applies to a foreign customer on an income invoice?"
+      ],
+      "needs_legal_verification": true
+    }
+  ]
+}

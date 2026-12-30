@@ -24,6 +24,9 @@
         "ext-dom": "*",
         "ext-libxml": "*"
     },
+    "suggest": {
+        "ext-pdo": "For the compliance engine (src/Compliance), with pdo_mysql or pdo_sqlite"
+    },
     "autoload": {
         "psr-4": {
             "JBadarneh\\JoFotara\\": "src"

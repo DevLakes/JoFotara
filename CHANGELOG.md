@@ -8,6 +8,8 @@ Aligns the SDK with version 1.5 (May 2026) of the JoFotara technical integration
 
 ### Added
 
+- Compliance engine (`src/Compliance`): exact decimal calculation, any ISO 4217 currency with dated exchange rates, versioned Jordanian tax rules with two-person approval, immutable signed snapshots, credit notes, payments, reconciliation, audit trail, outbox with retries, and an HTTP gateway for other systems. No tax rule is active until approved. See `docs/compliance`.
+- `JoFotaraService::sendXml()`: send a stored document unchanged.
 - Transaction types for every invoice type: export, development zone, transit, foreign trade and free zone transfer (`setTransactionType()`), 36 payment method codes in total (`getSupportedPaymentMethods()`).
 - Invoice currency (`setCurrency()`) with the 18 currencies JoFotara accepts.
 - `setTimeout()`: how long `send()` waits for JoFotara, 60 seconds by default. There was no limit before.
