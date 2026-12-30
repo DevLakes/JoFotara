@@ -14,7 +14,9 @@ use JBadarneh\JoFotara\Compliance\Submission\JoFotaraClient;
 use JBadarneh\JoFotara\Compliance\Support\Actor;
 use JBadarneh\JoFotara\Response\JoFotaraResponse;
 
-require __DIR__.'/../../vendor/autoload.php';
+// In a clone of this repository, or installed in another project's vendor directory
+$autoload = __DIR__.'/../../vendor/autoload.php';
+require is_file($autoload) ? $autoload : __DIR__.'/../../../../autoload.php';
 
 $pretend = new class implements JoFotaraClient
 {
