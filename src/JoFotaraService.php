@@ -502,8 +502,22 @@ class JoFotaraService
      */
     public function send(): JoFotaraResponse
     {
-        $encodedInvoice = $this->encodeInvoice();
+        return $this->transmit($this->encodeInvoice());
+    }
 
+    /**
+     * Send a finished invoice document exactly as it is, without building or
+     * validating anything. For documents that were generated and stored earlier.
+     *
+     * @throws RuntimeException If the API request fails
+     */
+    public function sendXml(string $xml): JoFotaraResponse
+    {
+        return $this->transmit(base64_encode($xml));
+    }
+
+    private function transmit(string $encodedInvoice): JoFotaraResponse
+    {
         [$response, $statusCode, $error] = $this->executeRequest(
             self::API_URL,
             [
