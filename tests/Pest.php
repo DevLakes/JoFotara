@@ -30,3 +30,17 @@ function xmlAmount(string $xml, string $element): string
 
     return $match[1] ?? '';
 }
+
+/**
+ * PHP's own wording for the JSON error in a body. It varies by version: 8.6
+ * adds the position ("Syntax error near location 1:1").
+ */
+function jsonSyntaxError(string $body): string
+{
+    json_decode($body);
+
+    expect(json_last_error())->toBe(JSON_ERROR_SYNTAX)
+        ->and(json_last_error_msg())->toStartWith('Syntax error');
+
+    return json_last_error_msg();
+}

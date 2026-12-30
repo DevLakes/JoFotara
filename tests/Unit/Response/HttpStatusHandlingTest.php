@@ -130,8 +130,8 @@ test('unknown statuses with an unusable body keep the existing messages', functi
     '502 empty' => [502, '', 'Empty response from API'],
     '503 null' => [503, null, 'Empty response from API'],
     '200 empty' => [200, '', 'Empty response from API'],
-    '502 html' => [502, '<html>Bad Gateway</html>', 'Invalid JSON response from API: Syntax error'],
-    '200 truncated json' => [200, '{"EINV_STATUS":', 'Invalid JSON response from API: Syntax error'],
+    '502 html' => [502, '<html>Bad Gateway</html>', 'Invalid JSON response from API: '.jsonSyntaxError('<html>Bad Gateway</html>')],
+    '200 truncated json' => [200, '{"EINV_STATUS":', 'Invalid JSON response from API: '.jsonSyntaxError('{"EINV_STATUS":')],
 ]);
 
 test('a body that is valid JSON but not an object does not crash', function (string $body) {

@@ -18,10 +18,10 @@ test('each kind of failure has its own error code and category', function (int $
     '500 json error' => [500, '{"error":"Boom"}', 'SERVER_ERROR', 'Server Error', 'Boom'],
     '504 empty' => [504, '', 'GATEWAY_TIMEOUT', 'Gateway Timeout', 'Gateway timeout. JoFotara could not be reached; retry with the same invoice ID and UUID'],
     '504 json without details' => [504, '{"path":"/"}', 'GATEWAY_TIMEOUT', 'Gateway Timeout', 'Gateway timeout. JoFotara could not be reached; retry with the same invoice ID and UUID'],
-    '502 malformed' => [502, '<html>', 'HTTP_ERROR', 'HTTP', 'Invalid JSON response from API: Syntax error'],
+    '502 malformed' => [502, '<html>', 'HTTP_ERROR', 'HTTP', 'Invalid JSON response from API: '.jsonSyntaxError('<html>')],
     '502 json error' => [502, '{"error":"Bad gateway"}', 'HTTP_ERROR', 'HTTP', 'Bad gateway'],
     '429 json without details' => [429, '{"path":"/"}', 'HTTP_ERROR', 'HTTP', 'Unexpected HTTP status code 429'],
-    '200 malformed' => [200, '<html>', 'API_ERROR', 'API Validation', 'Invalid JSON response from API: Syntax error'],
+    '200 malformed' => [200, '<html>', 'API_ERROR', 'API Validation', 'Invalid JSON response from API: '.jsonSyntaxError('<html>')],
     '200 empty' => [200, '', 'API_ERROR', 'API Validation', 'Empty response from API'],
 ]);
 
